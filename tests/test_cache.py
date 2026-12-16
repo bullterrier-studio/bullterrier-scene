@@ -5,6 +5,8 @@ The inputs that are no address (the size, a swapped picture, two threads) and tw
 """
 
 import importlib.util
+import subprocess
+import sys
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -187,3 +189,54 @@ def test_the_dog_sways_and_the_burst_pulses_through_one_cache_as_cold_scenes_wou
             drawn(ALL_SCENES["composed_world_style"]().with_values(values)),
             same_look=same_look,
         ), n
+
+
+# a child process draws FRAMES distinct frames (a look value each) of one scene and prints how far its peak memory grew
+# over the first frame; `ru_maxrss` is bytes on macOS and kilobytes elsewhere
+_PEAK_GROWTH = """
+import resource, sys
+import numpy as np
+from bullterrier_scene import Layer, Scene
+
+budget = None if sys.argv[1] == "default" else int(sys.argv[1])
+peak = lambda: resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == "darwin" else 1024)
+side = 1000
+scene = Scene(side, side).add(
+    Layer.picture(np.full((side, side, 3), 0.5, np.float32)).named("photo")
+    .look({"steps": [{"effect": "grade", "params": {"contrast": 1.0}}]})
+)
+if budget is not None:
+    scene = scene.with_cache_budget(budget)
+scene.render(side)
+before = peak()
+for frame in range(1, 41):
+    scene.with_values({"photo.look.grade.contrast": 1.0 + frame / 100}).render(side)
+print(peak() - before)
+"""
+MiB = 1 << 20
+
+
+def peak_growth(budget: int | str) -> int:
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", _PEAK_GROWTH, str(budget)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+        timeout=300,
+    )
+    return int(done.stdout)
+
+
+def test_a_small_cache_budget_keeps_the_peak_memory_of_many_distinct_frames_near_it():
+    budget = 64 * MiB
+    bounded, unbounded = peak_growth(budget), peak_growth("default")
+    assert unbounded > 8 * budget  # the frames overflow the budget by far, so the bound is what holds the peak down
+    assert bounded < 2 * budget, (bounded / MiB, unbounded / MiB)
+
+
+@pytest.mark.parametrize("name", list(ALL_SCENES))
+@pytest.mark.parametrize("budget", [0, 1, 1 << 20])
+def test_a_cache_budget_changes_no_picture(name, budget, same_look):
+    scene = filled(ALL_SCENES[name]())
+    assert same_look(scene.with_cache_budget(budget).render(SIZE), cold(scene).render(SIZE))

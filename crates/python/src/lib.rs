@@ -633,6 +633,11 @@ impl Scene {
         wrap(py, self.0.with_layers(layers.iter().map(|layer| layer.0.clone()))).map(Self)
     }
 
+    /// This scene with a new, empty cache that keeps at most `budget` bytes, shared by the scenes made from it.
+    fn with_cache_budget(&self, budget: usize) -> Self {
+        Self(self.0.with_cache_budget(budget))
+    }
+
     /// The address of the topmost layer that shows at the pixel (`x`, `y`) of the picture at `size`, or `None`.
     fn layer_at(&self, py: Python<'_>, x: i128, y: i128, size: i128) -> PyResult<Option<String>> {
         wrap(py, py.detach(|| self.0.layer_at(x, y, size)))

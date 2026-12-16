@@ -83,6 +83,14 @@ class Scene:
                 raise TypeError(f"with_layers takes layers, got {type(layer).__name__}")
         return self._of(self._core.with_layers([layer._core for layer in layers]))  # noqa: SLF001  (the layers' own module)
 
+    def with_cache_budget(self, budget: int) -> Self:
+        """This scene with a new, empty cache that keeps at most `budget` bytes (2 GiB unless set), shared by every
+        scene made from the result by `add`, `with_layers` and `with_values`; `0` keeps nothing. The picture is the
+        same whatever the budget: a budget below what a render reuses draws again what it would have found. The cache
+        this scene shared is left to the scenes that hold it; a scene from `from_json` or `Scene(w, h)` has its own.
+        """
+        return self._of(self._core.with_cache_budget(budget))
+
     def layer_at(self, x: int, y: int, size: int) -> str | None:
         """The address of the topmost layer that shows at the pixel (`x`, `y`) of `render(size)`, or `None`.
 
