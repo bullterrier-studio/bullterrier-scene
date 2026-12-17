@@ -980,7 +980,7 @@ channel is no whole 255th, as image writes it); an optional colour not set is `N
 the new `Value::Rgb`, read by image's `Setting::read` (no second parser; a layer's own colour has its own reader, which takes
 alpha and, since BTSCN-0017, a triple: see below). The look knows each row's kind, so a wrong kind is refused in scene's words naming the address and a bad
 colour in image's. *Reason:* one representation of a colour in one scene, so an editor builds a picker from `parameters()` and
-video can ramp a colour through one setting. *Not done:* `Kind::Colors` palettes, region and frame colours have no address in image.
+video can ramp a colour through one setting. *Not done:* region and frame colours have no address in image. **Palettes and seeds (BTSCN-0018, image `5edf9bc7`):** each entry of a `Kind::Colors` palette has its own colour address `<layer>.look.<step>.<field>[<i>]` (`gradient_map.stops[1]`), listed and set like any look colour; an index past the palette is refused naming the address. A look's `seed` is settable by a number, rounded by image to the nearest whole seed (half away from zero), so a signal can drive it; it is still listed as a whole number, not as a number to ramp.
 
 **A layer's own colour takes the triple (BTSCN-0017, 2026-12-17).** `<layer>.color` of a fill or a text takes `Value::Rgb`
 (opaque, each channel 0 to 1, else `InvalidError` naming the address) as well as `#rrggbb` and `#rrggbbaa`, so a video can ramp

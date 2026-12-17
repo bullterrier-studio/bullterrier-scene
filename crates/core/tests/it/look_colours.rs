@@ -215,3 +215,42 @@ fn the_cache_sees_a_changed_look_colour_and_serves_an_unchanged_one() -> Outcome
     );
     Ok(())
 }
+
+const GRAIN: &str = r#"{"steps": [{"effect": "grain", "params": {"amount": 0.6, "seed": 3}}]}"#;
+const SEED: &str = "tex.look.grain.seed";
+const PALETTE: &str = r##"{"steps": [{"effect": "gradient_map", "params": {"stops": ["#101010", "#a03020", "#f0e0b0"]}}]}"##;
+const STOP: &str = "tex.look.gradient_map.stops[1]";
+
+fn textured(look: &str) -> Result<Scene, Error> {
+    scene(24, 16, [Layer::picture(varied(12, 8)?).look(look)?.named("tex")?])
+}
+
+#[test]
+fn a_seed_set_by_a_number_rounds_to_the_nearest_whole_seed() -> Outcome {
+    let base = textured(GRAIN)?;
+    let seeded = |seed: f64| render(&base.with_values(&Values::new().set(SEED, seed))?);
+    assert!(same_look(&seeded(3.4)?, &render(&base)?), "3.4 draws like 3");
+    assert!(!same_look(&seeded(4.0)?, &render(&base)?), "4 is another grain");
+    assert!(same_look(&seeded(3.6)?, &seeded(4.0)?), "3.6 draws like 4");
+    Ok(())
+}
+
+#[test]
+fn a_palette_entry_has_its_own_colour_address_and_the_others_stay() -> Outcome {
+    let base = textured(PALETTE)?;
+    assert_eq!(parameter(&base, STOP)?.kind, Kind::Color);
+    assert_eq!(parameter(&base, STOP)?.value, Value::Text("#a03020".to_owned()));
+    let set = base.with_values(&Values::new().set(STOP, "#2060c0"))?;
+    assert_eq!(parameter(&set, STOP)?.value, Value::Text("#2060c0".to_owned()));
+    assert_eq!(parameter(&set, "tex.look.gradient_map.stops[0]")?.value, Value::Text("#101010".to_owned()));
+    assert_eq!(parameter(&set, "tex.look.gradient_map.stops[2]")?.value, Value::Text("#f0e0b0".to_owned()));
+    assert!(!same_look(&render(&set)?, &render(&base)?));
+    let cold = textured(&PALETTE.replace("#a03020", "#2060c0"))?;
+    assert!(same_look(&render(&set)?, &render(&cold)?));
+    let refused = base
+        .with_values(&Values::new().set("tex.look.gradient_map.stops[3]", "#2060c0"))
+        .err()
+        .ok_or("an entry past the palette was accepted")?;
+    assert!(refused.to_string().contains("stops[3]"), "{refused}");
+    Ok(())
+}

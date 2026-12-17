@@ -555,7 +555,7 @@ most `high`) is the sibling's: `with_values` refuses it with the sibling's messa
 | `<layer>.map.<name>` | picture | a map: float32 (h, w) 0..1, or a grey image | none |
 | `<layer>.text` | text | at least 1 character | the content |
 | `<layer>.color` | color | of a text or fill layer | the colour: `#rrggbb`, `#rrggbbaa` or an opaque `(r, g, b)` triple of 0 to 1 (rounded to the nearest 255th, read back as `#rrggbb`) |
-| `<layer>.look.<image address>` | as image: a number, or a color (`glow.look.point_light.color`) | as image; a color has no unit or range | as the recipe |
+| `<layer>.look.<image address>` | as image: a number, or a color (`glow.look.point_light.color`); a palette entry is `<step>.<field>[<i>]` (`tex.look.gradient_map.stops[1]`), an index past the palette is refused; a `seed` takes a number, rounded to the nearest whole seed | as image; a color has no unit or range | as the recipe |
 | `<layer>.look#2.<image address>` | | | the second look |
 | `<layer>.drawing.<param>` | float | as the vector `Param` | its default |
 | `<layer>.scene.<address>` | | | an address of the inner scene |
