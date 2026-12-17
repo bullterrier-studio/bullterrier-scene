@@ -258,6 +258,13 @@ def test_values_must_be_a_mapping():
         small().with_values([("band.opacity", 1)])  # type: ignore[arg-type]
 
 
+def test_a_layers_own_colour_takes_a_triple_as_a_look_colour_does():
+    after = small().with_values({"band.color": (0.2, 0.4, 0.6)})
+    assert after.parameters()["band.color"].value == "#336699"
+    with pytest.raises(InvalidError, match=r"band\.color"):
+        small().with_values({"band.color": (0.2, 1.4, 0.6)})
+
+
 def test_the_scene_is_unchanged_and_the_new_one_shares_what_did_not_change():
     before = small()
     held = before.with_values({"photo.picture": photo(4, 6), "photo.map.matte": matte(4, 6)})

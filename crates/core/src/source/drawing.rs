@@ -331,7 +331,7 @@ impl Source for Drawing {
                     }
                     content.clone_into(&mut typeset.content);
                 }
-                ("color", Some(typeset)) => value.text(address)?.clone_into(&mut typeset.text.color),
+                ("color", Some(typeset)) => typeset.text.color = value.layer_color(address)?.into_owned(),
                 _ => {
                     // a Param, as `parameters` lists it
                     if let Some(param) = address

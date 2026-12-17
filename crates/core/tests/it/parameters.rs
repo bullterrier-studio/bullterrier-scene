@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use bullterrier_image::{Presets, Recipe};
 use bullterrier_scene::{Blend, Deg, Error, Fit, Kind, Layer, Map, Parameter, Place, Raster, Scene, Value, Values};
 
-use crate::common::{Outcome, all_exactly, numbered, rectangle, same_look, scene, solid};
+use crate::common::{Outcome, all_exactly, numbered, pixel, rectangle, same_look, scene, solid};
 
 const GRADE: &str = r#"{"steps": [{"effect": "grade", "params": {"exposure": 0.5}}]}"#;
 
@@ -462,7 +462,10 @@ fn a_value_that_breaks_its_rule_is_refused_naming_the_address_and_the_value() ->
         ("photo.blend", 3.0.into(), "a text is wanted"),
         ("band.color", "red".into(), "#rrggbb"),
         ("band.color", "#12345".into(), "#rrggbb"),
-        ("band.color", 1.0.into(), "a text is wanted"),
+        ("band.color", 1.0.into(), "a colour"),
+        ("band.color", Value::Rgb([0.5, 1.5, 0.0]), "0 to 1"),
+        ("band.color", Value::Rgb([0.5, f64::NAN, 0.0]), "0 to 1"),
+        ("title.color", Value::Rgb([-0.1, 0.5, 0.0]), "0 to 1"),
         ("title.text", "".into(), "at least 1 character"),
         ("title.text", "   ".into(), "text"),
         ("title.text", 4.0.into(), "a text is wanted"),
@@ -553,6 +556,34 @@ fn a_refused_set_changes_nothing_and_the_original_is_never_changed() -> Outcome 
     // determinism: the same values give the same scene
     let again = before.with_values(&Values::new().set("band.color", "#ff0000"))?;
     assert!(same_look(&drawn(&changed)?, &drawn(&again)?));
+    Ok(())
+}
+
+/// A fill's colour takes the `(r, g, b)` triple a look's colour takes, opaque, within half a level of 255, and reads back as
+/// the hexadecimal text; a text layer's colour does the same.
+#[test]
+fn a_layers_own_colour_takes_a_triple() -> Outcome {
+    let before = scene(4, 4, [Layer::fill("#000000")?.named("paper")?])?;
+    let given = [0.1, 0.5, 0.9];
+    let after = before.with_values(&Values::new().set("paper.color", Value::Rgb(given)))?;
+    let found = pixel(&drawn(&after)?, 1, 1);
+    for (channel, wanted) in found.iter().zip(given.iter().chain([&1.0])) {
+        assert!(
+            (f64::from(*channel) - wanted).abs() < 0.5 / 255.0 + 1e-6,
+            "{found:?} for {given:?}"
+        );
+    }
+    assert_eq!(
+        at(&after.parameters(), "paper.color")?.value,
+        Value::Text("#1a80e6".into())
+    );
+    let spelled = before.with_values(&Values::new().set("paper.color", "#1A80E6"))?;
+    assert!(same_look(&drawn(&after)?, &drawn(&spelled)?));
+    let title = drawable()?.with_values(&Values::new().set("title.color", Value::Rgb(given)))?;
+    assert_eq!(
+        at(&title.parameters(), "title.color")?.value,
+        Value::Text("#1a80e6".into())
+    );
     Ok(())
 }
 

@@ -977,11 +977,16 @@ look in a table, on a fill, a picture and a turned picture, within the one toler
 Image lists a recipe's colours beside its numbers (`Recipe::parameters`, pin `89b238f6`); `Look` lists and sets both. A look's
 colour is `<layer>.look.<step>.<field>` with kind `color`, no unit or range, its value `#rrggbb` (the triple `(r, g, b)` where a
 channel is no whole 255th, as image writes it); an optional colour not set is `None` and `nullable`. A value is `Value::Text` or
-the new `Value::Rgb`, read by image's `Setting::read` (no second parser; a layer's own colour keeps its reader,
-which takes alpha). The look knows each row's kind, so a wrong kind is refused in scene's words naming the address and a bad
+the new `Value::Rgb`, read by image's `Setting::read` (no second parser; a layer's own colour has its own reader, which takes
+alpha and, since BTSCN-0017, a triple: see below). The look knows each row's kind, so a wrong kind is refused in scene's words naming the address and a bad
 colour in image's. *Reason:* one representation of a colour in one scene, so an editor builds a picker from `parameters()` and
-video can ramp a colour through one setting. *Not done:* a layer's own colour takes no `#rgb` or triple (it keeps its alpha spelling);
-`Kind::Colors` palettes, region and frame colours have no address in image.
+video can ramp a colour through one setting. *Not done:* `Kind::Colors` palettes, region and frame colours have no address in image.
+
+**A layer's own colour takes the triple (BTSCN-0017, 2026-12-17).** `<layer>.color` of a fill or a text takes `Value::Rgb`
+(opaque, each channel 0 to 1, else `InvalidError` naming the address) as well as `#rrggbb` and `#rrggbbaa`, so a video can ramp
+a flat colour. The triple is rounded to the nearest 255th and held as `#rrggbb`: the layer holds its colour as its saved scene
+writes it (text), so the colour reads back as that text, never as a triple, and a ramp steps by 1/255, the step of an 8-bit
+picture. *Not done:* a float colour held unrounded (the saved scene would need a triple spelling); a triple of four.
 
 ## The GPU compositor (BTSCN-0010, 2026-11-22)
 

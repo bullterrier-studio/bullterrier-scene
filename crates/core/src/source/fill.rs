@@ -63,7 +63,7 @@ impl Source for Fill {
         let mut color = self.color.clone();
         for &(address, value) in values {
             if address == "color" {
-                value.text(address)?.clone_into(&mut color);
+                color = value.layer_color(address)?.into_owned();
             }
         }
         Ok(Arc::new(Self::parse(&color).map_err(|error| error.about("color"))?))

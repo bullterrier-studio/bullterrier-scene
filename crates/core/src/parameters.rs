@@ -170,6 +170,31 @@ impl Value {
         }
     }
 
+    /// This value as a layer's own colour for `field`: its text, or a triple of 0 to 1 as the opaque `#rrggbb` nearest to it
+    /// (a layer holds its colour in 255ths, as its saved scene writes it).
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "each channel is checked to be 0 to 1, so its 255ths are 0 to 255"
+    )]
+    pub(crate) fn layer_color(&self, field: &str) -> Result<std::borrow::Cow<'_, str>, Error> {
+        match self {
+            Self::Text(text) => Ok(text.into()),
+            Self::Rgb(channels) if channels.iter().all(|channel| (0.0..=1.0).contains(channel)) => {
+                let [red, green, blue] = channels.map(|channel| (channel * 255.0).round() as u8);
+                Ok(format!("#{red:02x}{green:02x}{blue:02x}").into())
+            }
+            Self::Rgb(_) => Err(Error::invalid(
+                field,
+                format!("each channel of a colour is 0 to 1, got {}", self.describe()),
+            )),
+            other => Err(other.wrong(
+                field,
+                "a colour ('#rrggbb', '#rrggbbaa' or [r, g, b], each from 0 to 1)",
+            )),
+        }
+    }
+
     /// This value as text for `field`.
     pub(crate) fn text(&self, field: &str) -> Result<&str, Error> {
         match self {
