@@ -218,7 +218,8 @@ fn the_cache_sees_a_changed_look_colour_and_serves_an_unchanged_one() -> Outcome
 
 const GRAIN: &str = r#"{"steps": [{"effect": "grain", "params": {"amount": 0.6, "seed": 3}}]}"#;
 const SEED: &str = "tex.look.grain.seed";
-const PALETTE: &str = r##"{"steps": [{"effect": "gradient_map", "params": {"stops": ["#101010", "#a03020", "#f0e0b0"]}}]}"##;
+const PALETTE: &str =
+    r##"{"steps": [{"effect": "gradient_map", "params": {"stops": ["#101010", "#a03020", "#f0e0b0"]}}]}"##;
 const STOP: &str = "tex.look.gradient_map.stops[1]";
 
 fn textured(look: &str) -> Result<Scene, Error> {
@@ -242,8 +243,14 @@ fn a_palette_entry_has_its_own_colour_address_and_the_others_stay() -> Outcome {
     assert_eq!(parameter(&base, STOP)?.value, Value::Text("#a03020".to_owned()));
     let set = base.with_values(&Values::new().set(STOP, "#2060c0"))?;
     assert_eq!(parameter(&set, STOP)?.value, Value::Text("#2060c0".to_owned()));
-    assert_eq!(parameter(&set, "tex.look.gradient_map.stops[0]")?.value, Value::Text("#101010".to_owned()));
-    assert_eq!(parameter(&set, "tex.look.gradient_map.stops[2]")?.value, Value::Text("#f0e0b0".to_owned()));
+    assert_eq!(
+        parameter(&set, "tex.look.gradient_map.stops[0]")?.value,
+        Value::Text("#101010".to_owned())
+    );
+    assert_eq!(
+        parameter(&set, "tex.look.gradient_map.stops[2]")?.value,
+        Value::Text("#f0e0b0".to_owned())
+    );
     assert!(!same_look(&render(&set)?, &render(&base)?));
     let cold = textured(&PALETTE.replace("#a03020", "#2060c0"))?;
     assert!(same_look(&render(&set)?, &render(&cold)?));
